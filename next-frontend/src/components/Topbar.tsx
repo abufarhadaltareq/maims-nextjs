@@ -2,7 +2,7 @@
 
 import SearchBar from "./SearchBar";
 import Link from "next/link";
-import { BRAND_STATIC } from "./brand.config";
+import { BRAND_STATIC } from "../config/brand.config";
 
 interface TopbarProps {
   onToggleSidebar: () => void;

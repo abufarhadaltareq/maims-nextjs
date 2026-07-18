@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Topbar from "./Topbar"; // Ensure this file exists in the same folder
-import Animated3DSidebar from "./Sidebar"; // Match this with your file name
+import Topbar from "../components/Topbar"; // Ensure this file exists in the same folder
+import Animated3DSidebar from "../components/Sidebar"; // Match this with your file name
+import { BRAND_STATIC } from "../config/brand.config";
 import "./globals.css";
+
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);

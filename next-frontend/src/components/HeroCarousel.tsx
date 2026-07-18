@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BRAND_CONFIG } from "./brand.config";
+import { BRAND_CONFIG } from "../config/brand.config";
 
 export default function HeroCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
