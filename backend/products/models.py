@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.db.models.signals import post_save 
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
+from decimal import Decimal
 # --- CATEGORY & CATALOG MANAGEMENT ---
 
 class Category(models.Model):
@@ -113,6 +114,24 @@ class Product(models.Model):
 
     def is_in_stock(self):
         return self.stock > 0
+
+    def get_unit_price(self, currency='USD'):
+        # 1. Try exact currency match
+        price_obj = CurrencyPrice.objects.filter(product=self, currency=currency).first()
+        if price_obj:
+            return price_obj.price
+
+        # 2. Fallback to USD
+        usd_price = CurrencyPrice.objects.filter(product=self, currency='USD').first()
+        if usd_price:
+            return usd_price.price
+
+        # 3. Fallback to ANY price for this product
+        any_price = CurrencyPrice.objects.filter(product=self).first()
+        if any_price:
+            return any_price.price
+
+        return Decimal('0.00')
 
 
 class ProductMedia(models.Model):
@@ -238,3 +257,45 @@ class StoreConfiguration(models.Model):
 
     def __str__(self):
         return f"{self.brand_name} {self.brand_tagline}".strip()
+    
+
+# --- CART MANAGEMENT ---
+
+class Cart(models.Model):
+    user = models.ForeignKey(User, related_name='cart', on_delete=models.CASCADE, blank=True, null=True)
+    session_key = models.CharField(max_length=40, blank=True, null=True, db_index=True)
+    currency = models.CharField(max_length=3, default='USD')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        if self.user:
+            return f"Cart ({self.user.username})"
+        return f"Guest Cart ({self.session_key})"
+
+    def get_total_price(self):
+        return sum(item.get_cost() for item in self.items.all())
+
+    def get_total_quantity(self):
+        return sum(item.quantity for item in self.items.all())
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(Cart, related_name='items', on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    size = models.CharField(max_length=50, blank=True, null=True)
+    stitching_selected = models.CharField(max_length=50, default='unstitched')
+    quantity = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        unique_together = ('cart', 'product', 'size', 'stitching_selected')
+
+    def __str__(self):
+        size_str = f" ({self.size})" if self.size else ""
+        return f"{self.quantity} x {self.product.name}{size_str}"
+
+    def get_unit_price(self):
+        return self.product.get_unit_price(currency=self.cart.currency)
+
+    def get_cost(self):
+        return self.get_unit_price() * self.quantity

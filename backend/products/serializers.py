@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Product, Category, CurrencyPrice, Order, OrderItem, UserProfile, ProductMedia, StoreConfiguration
+from .models import Product, Category, CurrencyPrice, Order, OrderItem, UserProfile, ProductMedia, StoreConfiguration, Cart, CartItem
 
 # 1. Currency Price Serializer
 class CurrencyPriceSerializer(serializers.ModelSerializer):
@@ -126,3 +126,58 @@ class StoreConfigurationSerializer(serializers.ModelSerializer):
     class Meta:
         model = StoreConfiguration
         fields = ('brand_name', 'brand_tagline', 'logo')
+
+class CartItemSerializer(serializers.ModelSerializer):
+    product_name = serializers.ReadOnlyField(source='product.name')
+    product_image = serializers.SerializerMethodField()
+    unit_price = serializers.SerializerMethodField()
+    total_cost = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CartItem
+        fields = [
+            'id', 'product', 'product_name', 'product_image',
+            'size', 'stitching_selected', 'quantity', 
+            'unit_price', 'total_cost'
+        ]
+
+    def get_product_image(self, obj):
+        return obj.product.get_thumbnail()
+
+    def get_unit_price(self, obj):
+        return str(obj.get_unit_price())
+
+    def get_total_cost(self, obj):
+        return str(obj.get_cost())
+
+
+class CartSerializer(serializers.ModelSerializer):
+    items = CartItemSerializer(many=True, read_only=True)
+    total_price = serializers.SerializerMethodField()
+    total_quantity = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Cart
+        fields = ['id', 'currency', 'items', 'total_price', 'total_quantity']
+
+    def get_total_price(self, obj):
+        return str(obj.get_total_price())
+
+    def get_total_quantity(self, obj):
+        return obj.get_total_quantity()
+    
+
+class CartSerializer(serializers.ModelSerializer):
+    items = CartItemSerializer(many=True, read_only=True)
+    total_price = serializers.SerializerMethodField()
+    total_quantity = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Cart
+        fields = ['id', 'currency', 'items', 'total_price', 'total_quantity']
+
+    def get_total_price(self, obj):
+        return str(obj.get_total_price())
+
+    def get_total_quantity(self, obj):
+        return obj.get_total_quantity()
